@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Destructor de Estrés v5 — Texto Corrido Multi-Modo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c0a10;
+      --panel: #16121d;
+      --panel-2: #221c2d;
+      --ink: #f5efe6;
+      --muted: #b3a8c2;
+      --accent: #e5b567;
+      --border: rgba(245, 239, 230, 0.14);
+      --canvas-bg: #110d17;
+    }
+
+    body[data-theme="paper"] {
+      --bg: #e9e2d4;
+      --panel: #f7f3ea;
+      --panel-2: #ece5d6;
+      --ink: #1b1714;
+      --muted: #5d544c;
+      --accent: #a63429;
+      --border: rgba(27, 23, 20, 0.16);
+      --canvas-bg: #fbf8f1;
+    }
+
+    body[data-theme="gothic"] {
+      --bg: #080406;
+      --panel: #15090e;
+      --panel-2: #240e17;
+      --ink: #f7ecef;
+      --muted: #c9a7b2;
+      --accent: #e11d48;
+      --border: rgba(225, 29, 72, 0.28);
+      --canvas-bg: #0e0509;
+    }
+
+    body[data-theme="cyber"] {
+      --bg: #050914;
+      --panel: #0b1326;
+      --panel-2: #12203d;
+      --ink: #e8f7ff;
+      --muted: #8cb4d8;
+      --accent: #00f0ff;
+      --border: rgba(0, 240, 255, 0.26);
+      --canvas-bg: #070d1d;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      padding: 16px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .title-group span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    button, select {
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #120d14;
+      border-color: var(--accent);
+    }
+
+    body[data-theme="cyber"] button.active { color: #050914; }
+    body[data-theme="gothic"] button.active { color: #fff5f7; }
+
+    .stage-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--canvas-bg);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 720px) {
+      .composer { grid-template-columns: 1fr; }
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 72px;
+      resize: vertical;
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .launch-btn {
+      background: var(--accent);
+      color: #120d14;
+      border: none;
+      border-radius: 14px;
+      padding: 16px 22px;
+      font-size: 14px;
+      font-weight: 800;
+      min-height: 72px;
+    }
+
+    body[data-theme="gothic"] .launch-btn { color: #fff; }
+    body[data-theme="cyber"] .launch-btn { color: #050914; }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      gap: 14px;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .stats b { color: var(--accent); }
+  </style>
+</head>
+<body data-theme="obsidian">
+  <div class="app">
+    <header class="topbar">
+      <div class="title-group">
+        <h1>Destructor de Estrés v5</h1>
+        <span id="modeDesc">Texto corrido · 5 modos reales · Arrastra o haz clic sobre el lienzo</span>
+      </div>
+
+      <div class="row" id="themeBar">
+        <button class="active" data-theme="obsidian">Obsidiana</button>
+        <button data-theme="paper">Papel</button>
+        <button data-theme="gothic">Gótico</button>
+        <button data-theme="cyber">Cyber</button>
+      </div>
+    </header>
+
+    <section class="stage-panel">
+      <div class="row" style="justify-content: space-between;">
+        <div class="row" id="modeBar">
+          <button class="active" data-mode="fire">🔥 Fuego</button>
+          <button data-mode="shred">⚙️ Trituradora</button>
+          <button data-mode="meteor">☄️ Meteorito</button>
+          <button data-mode="blackhole">🕳️ Agujero Negro</button>
+          <button data-mode="explode">💥 Explosión</button>
+        </div>
+
+        <div class="row">
+          <select id="fontSelect">
+            <option value="'Playfair Display', serif">Playfair</option>
+            <option value="'Syne', sans-serif">Syne</option>
+            <option value="'UnifrakturMaguntia', serif">Gótica</option>
+            <option value="'JetBrains Mono', monospace">Mono</option>
+          </select>
+          <button id="soundBtn" class="active">🔊 Audio</button>
+          <button id="restoreBtn">↺ Restaurar</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+
+      <div class="composer">
+        <textarea id="stressInput" maxlength="260" placeholder="Escribe lo que te tiene harta...">Ya basta de tanto ruido mental, pendientes infinitos, promesas a medias y gente que drena energía sin aportar nada.</textarea>
+        <button id="launchBtn" class="launch-btn">DESTRUIR</button>
+      </div>
+
+      <div class="footer-bar">
+        <div class="row" id="presetsBar">
+          <button data-preset="Drama laboral">Drama laboral</button>
+          <button data-preset="Pensamientos 3 AM">Pensamientos 3 AM</button>
+          <button data-preset="Cero paciencia hoy">Cero paciencia hoy</button>
+        </div>
+        <div class="stats">
+          <span>IMPACTOS: <b id="statCount">0</b></span>
+          <span>COMBO: <b id="statCombo">x1</b></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const MODE_INFO = {
+        fire: "Fuego: arrastra el soplete para chamuscar y deshacer el texto por zonas.",
+        shred: "Trituradora: las líneas bajan a los rodillos y se cortan en tiras con rebote.",
+        meteor: "Meteorito: haz clic en el texto para abrir cráteres y astillas con slow-mo.",
+        blackhole: "Agujero Negro: arrastra el núcleo para devorar el texto en espiral.",
+        explode: "Explosión: cuenta regresiva 3-2-1 con onda expansiva y fragmentos."
+      };
+
+      const THEMES = {
+        obsidian: { bg: "#110d17", text: "#f5efe6", accent: "#e5b567", card: "#1d1727", grid: "rgba(229,181,103,0.08)" },
+        paper:    { bg: "#fbf8f1", text: "#1b1714", accent: "#a63429", card: "#efe7d6", grid: "rgba(27,23,20,0.09)" },
+        gothic:   { bg: "#0e0509", text: "#f7ecef", accent: "#e11d48", card: "#210c14", grid: "rgba(225,29,72,0.12)" },
+        cyber:    { bg: "#070d1d", text: "#e8f7ff", accent: "#00f0ff", card: "#101f3d", grid: "rgba(0,240,255,0.12)" }
+      };
+
+      const canvas = document.getElementById("stage");
+      const ctx = canvas.getContext("2d");
+
+      let W = 900, H = 460, dpr = 1;
+      let mode = "fire";
+      let themeName = "obsidian";
+      let fontFamily = "'Playfair Display', serif";
+      let soundOn = true;
+      let audioCtx = null;
+
+      let lines = [];
+      let fragments = [];
+      let particles = [];
+      let meteors = [];
+      let shockwaves = [];
+      let blackHole = { active: false, x: 450, y: 230, radius: 48 };
+      let pointer = { down: false, x: 450, y: 230 };
+      let countdown = { active: false, timer: 0, lastBeep: 4 };
+      let shake = 0;
+      let slowMoTimer = 0;
+      let impactCount = Number(localStorage.getItem("stress_v5_count") || 0);
+      let combo = 1;
+      let lastImpactAt = 0;
+      let lastText = document.getElementById("stressInput").value;
+
+      document.getElementById("statCount").textContent = impactCount;
+
+      function playTone(freq, dur, type, gainVal) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || "sawtooth";
+          osc.frequency.setValueAtTime(freq || 150, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(34, audioCtx.currentTime + (dur || 0.16));
+          gain.gain.setValueAtTime(gainVal || 0.05, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur || 0.16));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (dur || 0.16));
+        } catch (_) {}
+      }
+
+      function registerImpact(n) {
+        const now = performance.now();
+        combo = now - lastImpactAt < 1800 ? Math.min(9, combo + 1) : 1;
+        lastImpactAt = now;
+        impactCount += n || 1;
+        localStorage.setItem("stress_v5_count", impactCount);
+        document.getElementById("statCount").textContent = impactCount;
+        document.getElementById("statCombo").textContent = "x" + combo;
+      }
+
+      function wrapLines(rawText) {
+        const text = (rawText || "Sin texto").replace(/\r\n/g, "\n").trim();
+        const maxWidth = Math.min(760, W - 90);
+        const fontSize = text.length > 140 ? 24 : text.length > 70 ? 30 : 38;
+        ctx.font = "700 " + fontSize + "px " + fontFamily;
+
+        const paragraphs = text.split("\n");
+        const wrapped = [];
+
+        paragraphs.forEach((para) => {
+          const words = para.split(/\s+/).filter(Boolean);
+          if (!words.length) return;
+          let current = words[0];
+          for (let i = 1; i < words.length; i++) {
+            const candidate = current + " " + words[i];
+            if (ctx.measureText(candidate).width <= maxWidth) {
+              current = candidate;
+            } else {
+              wrapped.push(current);
+              current = words[i];
+            }
+          }
+          wrapped.push(current);
+        });
+
+        const lineHeight = fontSize * 1.38;
+        const totalH = wrapped.length * lineHeight;
+        const startY = Math.max(68, (H - totalH) / 2 + fontSize * 0.5 - 12);
+
+        lines = wrapped.map((str, idx) => {
+          const width = ctx.measureText(str).width;
+          return {
+            text: str,
+            fontSize,
+            x: W / 2,
+            y: startY + idx * lineHeight,
+            width,
+            vx: 0,
+            vy: 0,
+            rot: 0,
+            vrot: 0,
+            burn: 0,
+            destroyed: false,
+            shredded: false
+          };
+        });
+      }
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(320, rect.width);
+        H = Math.max(320, rect.height);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        blackHole.x = W * 0.5;
+        blackHole.y = H * 0.5;
+        wrapLines(lastText);
+      }
+
+      function spawnFragmentsFromLine(line, hitX, force) {
+        const parts = line.text.split(/(\s+)/).filter(Boolean);
+        const step = line.width / Math.max(1, parts.length);
+        parts.forEach((part, idx) => {
+          if (!part.trim()) return;
+          const fx = line.x - line.width / 2 + (idx + 0.5) * step;
+          const dir = fx >= hitX ? 1 : -1;
+          fragments.push({
+            text: part,
+            fontSize: line.fontSize,
+            x: fx,
+            y: line.y,
+            vx: dir * (120 + Math.random() * 280) + (force ? force.vx : 0),
+            vy: -120 - Math.random() * 240 + (force ? force.vy : 0),
+            rot: (Math.random() - 0.5) * 0.4,
+            vrot: (Math.random() - 0.5) * 9,
+            alpha: 1,
+            life: 2.2
+          });
+        });
+      }
+
+      function burstParticles(x, y, color, count, speed) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.25 + Math.random() * 0.9) * (speed || 260);
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            size: 2.5 + Math.random() * 5.5,
+            color,
+            life: 0.45 + Math.random() * 0.55,
+            maxLife: 1
+          });
+        }
+      }
+
+      function triggerAction(x, y) {
+        const th = THEMES[themeName];
+        if (mode === "fire") {
+          lines.forEach((ln) => {
+            if (ln.destroyed) return;
+            if (Math.abs(ln.y - y) < 95) {
+              ln.burn = Math.min(1, ln.burn + 0.55);
+              if (ln.burn >= 1) {
+                ln.destroyed = true;
+                spawnFragmentsFromLine(ln, x, { vx: 0, vy: 40 });
+                registerImpact(1);
+              }
+            }
+          });
+          burstParticles(x, y, "#ff7626", 20, 220);
+          playTone(130, 0.2, "sawtooth", 0.05);
+        } else if (mode === "shred") {
+          lines.forEach((ln, idx) => {
+            if (ln.destroyed) return;
+            ln.vy = 190 + idx * 35;
+          });
+          playTone(95, 0.35, "square", 0.04);
+        } else if (mode === "meteor") {
+          meteors.push({ x: x + (Math.random() - 0.5) * 240, y: -36, tx: x, ty: y, speed: 980, radius: 18 });
+          playTone(230, 0.24, "triangle", 0.06);
+        } else if (mode === "blackhole") {
+          blackHole.active = true;
+          blackHole.x = x;
+          blackHole.y = y;
+          playTone(75, 0.45, "sine", 0.07);
+        } else if (mode === "explode") {
+          countdown.active = true;
+          countdown.timer = 2.4;
+          countdown.lastBeep = 4;
+          playTone(460, 0.12, "sine", 0.05);
+        }
+      }
+
+      function detonateExplosion(x, y) {
+        const th = THEMES[themeName];
+        shake = 22;
+        slowMoTimer = 0.45;
+        shockwaves.push({ x, y, r: 10, maxR: Math.max(W, H) * 0.72, color: th.accent });
+        lines.forEach((ln) => {
+          if (ln.destroyed) return;
+          ln.destroyed = true;
+          const dx = ln.x - x;
+          const dy = ln.y - y;
+          const dist = Math.max(30, Math.hypot(dx, dy));
+          spawnFragmentsFromLine(ln, x, { vx: (dx / dist) * 320, vy: (dy / dist) * 320 - 180 });
+          burstParticles(ln.x, ln.y, th.accent, 14, 340);
+          registerImpact(1);
+        });
+        playTone(60, 0.55, "sawtooth", 0.1);
+      }
+
+      function update(dt) {
+        const th = THEMES[themeName];
+        const simDt = slowMoTimer > 0 ? dt * 0.28 : dt;
+        if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - dt);
+        if (shake > 0) shake = Math.max(0, shake - dt * 48);
+
+        if (mode === "fire" && pointer.down) {
+          burstParticles(pointer.x, pointer.y, "#ff7a29", 3, 180);
+          lines.forEach((ln) => {
+            if (ln.destroyed) return;
+            const withinX = Math.abs(ln.x - pointer.x) < ln.width * 0.65 + 60;
+            const withinY = Math.abs(ln.y - pointer.y) < 54;
+            if (withinX && withinY) {
+              ln.burn += simDt * 1.45;
+              if (ln.burn >= 1) {
+                ln.destroyed = true;
+                spawnFragmentsFromLine(ln, pointer.x, { vx: 0, vy: 20 });
+                registerImpact(1);
+              }
+            }
+          });
+        }
+
+        if (countdown.active) {
+          countdown.timer -= dt;
+          const c = Math.ceil(countdown.timer);
+          if (c < countdown.lastBeep && c >= 1) {
+            countdown.lastBeep = c;
+            playTone(540, 0.1, "sine", 0.05);
+          }
+          if (countdown.timer <= 0) {
+            countdown.active = false;
+            detonateExplosion(W * 0.5, H * 0.5);
+          }
+        }
+
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          const dx = m.tx - m.x;
+          const dy = m.ty - m.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 24) {
+            shake = 18;
+            slowMoTimer = 0.32;
+            shockwaves.push({ x: m.tx, y: m.ty, r: 8, maxR: 250, color: "#ff7b29" });
+            burstParticles(m.tx, m.ty, th.accent, 30, 380);
+            lines.forEach((ln) => {
+              if (ln.destroyed) return;
+              if (Math.abs(ln.y - m.ty) < 95 && Math.abs(ln.x - m.tx) < ln.width * 0.6 + 110) {
+                ln.destroyed = true;
+                spawnFragmentsFromLine(ln, m.tx, { vx: 0, vy: -120 });
+                registerImpact(1);
+              }
+            });
+            playTone(72, 0.42, "triangle", 0.09);
+            meteors.splice(i, 1);
+          } else {
+            m.x += (dx / dist) * m.speed * simDt;
+            m.y += (dy / dist) * m.speed * simDt;
+          }
+        }
+
+        const shredY = H - 86;
+        lines.forEach((ln) => {
+          if (ln.destroyed) return;
+          if (mode === "blackhole" && blackHole.active) {
+            const dx = blackHole.x - ln.x;
+            const dy = blackHole.y - ln.y;
+            const dist = Math.max(18, Math.hypot(dx, dy));
+            const pull = Math.min(1800, 360000 / (dist * dist));
+            ln.vx += (dx / dist * pull + (-dy / dist) * 440) * simDt;
+            ln.vy += (dy / dist * pull + (dx / dist) * 440) * simDt;
+            ln.vx *= 0.96;
+            ln.vy *= 0.96;
+            ln.x += ln.vx * simDt;
+            ln.y += ln.vy * simDt;
+            ln.rot += 6 * simDt;
+            if (dist < blackHole.radius + 14) {
+              ln.destroyed = true;
+              spawnFragmentsFromLine(ln, blackHole.x, { vx: 0, vy: 0 });
+              registerImpact(1);
+            }
+          } else if (mode === "shred" && ln.vy > 0) {
+            ln.vy += 420 * simDt;
+            ln.y += ln.vy * simDt;
+            if (ln.y >= shredY) {
+              ln.destroyed = true;
+              spawnFragmentsFromLine(ln, W * 0.5, { vx: 0, vy: 120 });
+              registerImpact(1);
+            }
+          }
+        });
+
+        for (let i = fragments.length - 1; i >= 0; i--) {
+          const f = fragments[i];
+          f.vy += 880 * simDt;
+          f.x += f.vx * simDt;
+          f.y += f.vy * simDt;
+          f.rot += f.vrot * simDt;
+          f.life -= simDt;
+          f.alpha = Math.max(0, Math.min(1, f.life / 1.1));
+          if (f.y > H - 16) {
+            f.y = H - 16;
+            f.vy *= -0.35;
+            f.vx *= 0.78;
+          }
+          if (f.life <= 0) fragments.splice(i, 1);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.r += 1100 * simDt;
+          if (sw.r >= sw.maxR) shockwaves.splice(i, 1);
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += 520 * simDt;
+          p.x += p.vx * simDt;
+          p.y += p.vy * simDt;
+          p.life -= simDt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+      }
+
+      function draw() {
+        const th = THEMES[themeName];
+        ctx.save();
+        if (shake > 0) {
+          ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        }
+
+        ctx.fillStyle = th.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = th.grid;
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+        if (mode === "shred") {
+          const y = H - 86;
+          ctx.fillStyle = "#2b2a33";
+          ctx.fillRect(36, y - 10, W - 72, 20);
+          ctx.fillStyle = th.accent;
+          for (let x = 44; x < W - 44; x += 18) ctx.fillRect(x, y - 12, 6, 24);
+        }
+
+        if (mode === "blackhole" && blackHole.active) {
+          const grad = ctx.createRadialGradient(blackHole.x, blackHole.y, 6, blackHole.x, blackHole.y, blackHole.radius * 2.4);
+          grad.addColorStop(0, "#000");
+          grad.addColorStop(0.55, th.accent);
+          grad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(blackHole.x, blackHole.y, blackHole.radius * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        lines.forEach((ln) => {
+          if (ln.destroyed) return;
+          ctx.save();
+          ctx.translate(ln.x, ln.y);
+          ctx.rotate(ln.rot);
+          ctx.globalAlpha = Math.max(0.18, 1 - ln.burn * 0.72);
+          ctx.fillStyle = ln.burn > 0.35 ? "#ff7a29" : th.text;
+          ctx.font = "700 " + ln.fontSize + "px " + fontFamily;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ln.text, 0, 0);
+          ctx.restore();
+        });
+
+        fragments.forEach((f) => {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = th.accent;
+          ctx.font = "700 " + f.fontSize + "px " + fontFamily;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(f.text, 0, 0);
+          ctx.restore();
+        });
+
+        meteors.forEach((m) => {
+          ctx.fillStyle = "#ff7b29";
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        shockwaves.forEach((sw) => {
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = 5;
+          ctx.globalAlpha = Math.max(0, 1 - sw.r / sw.maxR);
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        });
+
+        particles.forEach((p) => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        });
+        ctx.globalAlpha = 1;
+
+        if (countdown.active) {
+          ctx.fillStyle = th.accent;
+          ctx.font = "900 120px 'Syne', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(Math.max(1, Math.ceil(countdown.timer))), W / 2, H / 2);
+        }
+
+        ctx.restore();
+      }
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        const p = getPos(e);
+        pointer.down = true;
+        pointer.x = p.x;
+        pointer.y = p.y;
+        if (mode === "blackhole") {
+          blackHole.active = true;
+          blackHole.x = p.x;
+          blackHole.y = p.y;
+        } else if (mode === "meteor") {
+          triggerAction(p.x, p.y);
+        } else if (mode === "fire") {
+          burstParticles(p.x, p.y, "#ff7a29", 14, 180);
+          playTone(150, 0.14, "sawtooth", 0.05);
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!pointer.down) return;
+        const p = getPos(e);
+        pointer.x = p.x;
+        pointer.y = p.y;
+        if (mode === "blackhole") {
+          blackHole.x = p.x;
+          blackHole.y = p.y;
+        }
+      });
+
+      window.addEventListener("pointerup", () => { pointer.down = false; });
+
+      document.querySelectorAll("#modeBar button").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("#modeBar button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          mode = btn.dataset.mode;
+          blackHole.active = mode === "blackhole";
+          countdown.active = false;
+          document.getElementById("modeDesc").textContent = MODE_INFO[mode];
+        };
+      });
+
+      document.querySelectorAll("#themeBar button").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("#themeBar button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          themeName = btn.dataset.theme;
+          document.body.dataset.theme = themeName;
+        };
+      });
+
+      document.getElementById("fontSelect").onchange = (e) => {
+        fontFamily = e.target.value;
+        wrapLines(lastText);
+      };
+
+      document.getElementById("soundBtn").onclick = (e) => {
+        soundOn = !soundOn;
+        e.target.classList.toggle("active", soundOn);
+      };
+
+      document.getElementById("launchBtn").onclick = () => {
+        if (!lines.some((ln) => !ln.destroyed)) wrapLines(document.getElementById("stressInput").value);
+        triggerAction(W * 0.5, H * 0.45);
+      };
+
+      document.getElementById("restoreBtn").onclick = () => {
+        blackHole.active = false;
+        countdown.active = false;
+        fragments = [];
+        lastText = document.getElementById("stressInput").value;
+        wrapLines(lastText);
+      };
+
+      document.getElementById("stressInput").addEventListener("input", (e) => {
+        lastText = e.target.value;
+        wrapLines(lastText);
+      });
+
+      document.querySelectorAll("#presetsBar button").forEach((btn) => {
+        btn.onclick = () => {
+          const val = btn.dataset.preset;
+          document.getElementById("stressInput").value = val;
+          lastText = val;
+          wrapLines(val);
+        };
+      });
+
+      window.addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
